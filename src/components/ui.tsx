@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { mediaSrc } from '../lib/net';
 import { cx } from '../lib/util';
 import { t } from '../lib/i18n';
+import logoUrl from '../assets/logo.webp';
 
 const PATHS: Record<string, ReactNode> = {
   tv: (
@@ -148,21 +149,7 @@ export function Icon({ name, size = 20, filled = false }: { name: keyof typeof P
 }
 
 export function Logo({ size = 30 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 1024 1024" width={size} height={size} aria-hidden="true">
-      <defs>
-        <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ffc56b" />
-          <stop offset="1" stopColor="#ff8a3d" />
-        </linearGradient>
-      </defs>
-      <rect x="64" y="64" width="896" height="896" rx="208" fill="#1c2130" />
-      <g fill="none" stroke="url(#lg)" strokeLinecap="round" strokeWidth="72">
-        <path d="M232 560c56-120 112-120 168 0s112 120 168 0 112-120 168 0 56 90 56 90" />
-        <path d="M300 380a300 300 0 0 1 424 0" opacity=".55" />
-      </g>
-    </svg>
-  );
+  return <img src={logoUrl} width={size} height={size} alt="" aria-hidden="true" draggable={false} />;
 }
 
 /** Remote image falling back to the initials. */
