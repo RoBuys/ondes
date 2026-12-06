@@ -34,6 +34,7 @@ async function selfTestItems(): Promise<SelfTestItem[] | null> {
     diag('mpv', info ?? 'indisponible');
   }
   const tests = await selfTestItems();
+  if (!tests) (await import('./lib/updater')).startAutoCheck();
   createRoot(document.getElementById('root')!).render(
     <StrictMode>{tests ? <SelfTest items={tests} /> : <App />}</StrictMode>,
   );

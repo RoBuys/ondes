@@ -114,6 +114,8 @@ export interface Settings {
   liveFormat: 'ts' | 'm3u8';
   /** Playback engine: native mpv (default when available) or web player. */
   engine?: 'mpv' | 'web';
+  /** Check for app updates automatically (default true). */
+  autoUpdate?: boolean;
 }
 
 export interface PlaySpec {

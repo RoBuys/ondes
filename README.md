@@ -54,6 +54,11 @@ GitHub Actions (`.github/workflows/build.yml`) builds Windows and macOS on every
 To release a version: update the version in `package.json`, `src-tauri/tauri.conf.json` and
 `src-tauri/Cargo.toml`, then push a `vX.Y.Z` tag: the release is created automatically with the installers.
 
+**Automatic updates**: the app checks `latest.json` in the latest release (Tauri updater plugin, *Settings →
+Updates*). CI signs the update packages with the `TAURI_SIGNING_PRIVATE_KEY` secret (and
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, empty); the matching public key is in `tauri.conf.json`. Keep the private key
+safe: without it, installed apps can no longer be updated.
+
 ## Develop on the Mac
 
 ```bash

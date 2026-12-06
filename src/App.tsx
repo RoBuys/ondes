@@ -7,6 +7,7 @@ import { Player } from './components/Player';
 import { SearchView } from './components/Search';
 import { AddSourceForm, DEMO_SOURCE, SettingsView } from './components/Settings';
 import { Icon, Logo, SearchBox } from './components/ui';
+import { UpdateBanner } from './components/Update';
 import { FavoritesView } from './components/Favorites';
 import { MoviesView, SeriesView } from './components/Vod';
 import { Ctx, useApp, type AppCtx, type EpgStatus, type PendingOpen, type Status, type View } from './context';
@@ -418,6 +419,7 @@ export default function App() {
           </section>
         </main>
 
+        <UpdateBanner />
         {organizeKind && <OrganizeModal initialKind={organizeKind} onClose={() => setOrganizeKind(null)} />}
         {itemTarget && <ItemModal target={itemTarget} onClose={() => setItemTarget(null)} />}
         {overlay && (

@@ -12,6 +12,7 @@ const SECTIONS: [Section, string][] = [
 import { cx, errMsg, fmtCount, fmtDate, uid } from '../lib/util';
 import { xtLogin } from '../lib/xtream';
 import { Icon } from './ui';
+import { UpdateSettings } from './Update';
 import { LANG_NAMES, lang, setLang, t, type Lang } from '../lib/i18n';
 
 type Tab = 'url' | 'file' | 'xtream';
@@ -369,6 +370,8 @@ export function SettingsView() {
           </div>
         </div>
       </section>
+
+      <UpdateSettings />
 
       <section>
         <h2>{t("Données")}</h2>

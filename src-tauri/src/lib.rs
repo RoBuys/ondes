@@ -508,6 +508,8 @@ fn proxy_info(state: State<'_, ProxyState>) -> Option<proxy::ProxyInfo> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(Downloads::default())
         .manage(mpv::MpvState::default())
         .setup(|app| {
