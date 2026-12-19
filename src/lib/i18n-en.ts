@@ -259,6 +259,7 @@ export const EN: Record<string, string> = {
   // Movies and series
   Continuer: 'Continue watching',
   'Ajoutés récemment': 'Recently added',
+  'Mises à jour récemment': 'Recently updated',
   Tout: 'All',
   'Aucun film': 'No movies',
   'Aucune série': 'No series',

@@ -44,7 +44,7 @@ export interface Movie {
   vodId?: number;
   rating?: string;
   year?: string;
-  /** Date added by the provider (ms), when it gives one (Xtream: "added" for movies, "last_modified" for series) */
+  /** Date added by the provider (ms), when it gives one (Xtream "added") */
   added?: number;
   /** When Ondes first saw this title at a refresh (ms); 0 for titles present at the source's first load */
   seenAt?: number;
@@ -70,7 +70,7 @@ export interface Show {
   plot?: string;
   rating?: string;
   year?: string;
-  /** Date added by the provider (ms), when it gives one (Xtream: "added" for movies, "last_modified" for series) */
+  /** Last change by the provider (ms), when it gives one (Xtream "last_modified"): not when the series was added */
   added?: number;
   /** When Ondes first saw this title at a refresh (ms); 0 for titles present at the source's first load */
   seenAt?: number;

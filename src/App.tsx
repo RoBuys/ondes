@@ -20,7 +20,8 @@ import type { Catalog, Epg, PlaySpec, Section, Settings, Source } from './lib/ty
 import { cx, errMsg, fmtCount, uid } from './lib/util';
 import { t } from './lib/i18n';
 
-const DAY = 86400_000;
+/** Age after which the playlist is reloaded, at startup and while the app stays open. */
+const CATALOG_TTL = 3 * 3600_000;
 const EPG_TTL = 12 * 3600_000;
 
 const NAV: { id: View & Section; label: string; icon: string }[] = [
@@ -119,7 +120,7 @@ export default function App() {
         if (seq !== loadSeq.current) return;
         if (cached) {
           setCatalog(cached);
-          if (Date.now() - cached.fetchedAt < DAY) {
+          if (Date.now() - cached.fetchedAt < CATALOG_TTL) {
             setStatus({ loading: false });
             return;
           }
@@ -150,6 +151,16 @@ export default function App() {
   const refresh = useCallback(() => {
     if (activeRef.current) fetchCatalog(activeRef.current, true);
   }, [fetchCatalog]);
+
+  // Keep the playlist fresh while the app stays open.
+  useEffect(() => {
+    if (status.loading) return;
+    const timer = setInterval(() => {
+      const cat = catalogRef.current;
+      if (cat && cat.sourceId === activeRef.current?.id && Date.now() - cat.fetchedAt >= CATALOG_TTL) refresh();
+    }, 10 * 60_000);
+    return () => clearInterval(timer);
+  }, [status.loading, refresh]);
 
   /* ---------- Guide ---------- */
   const fetchEpg = useCallback(async (force: boolean) => {

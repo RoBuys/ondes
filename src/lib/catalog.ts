@@ -102,14 +102,24 @@ export async function loadEpg(url: string, cat: Catalog): Promise<Epg> {
  * nothing is "new" (seenAt = 0), otherwise everything would look recent.
  */
 export function markNewTitles(fresh: Catalog, previous: Catalog | null | undefined, now = Date.now()): Catalog {
-  const seen = new Map<string, number>();
-  for (const it of [...(previous?.movies ?? []), ...(previous?.series ?? [])]) seen.set(it.id, it.seenAt ?? 0);
-  const mark = <T extends { id: string; seenAt?: number }>(it: T): T => ({ ...it, seenAt: seen.get(it.id) ?? (previous ? now : 0) });
-  return { ...fresh, movies: fresh.movies.map(mark), series: fresh.series.map(mark) };
+  const mark = <T extends { id: string; seenAt?: number }>(items: T[], before: T[] = []): T[] => {
+    const seen = new Map(before.map((it) => [it.id, it.seenAt ?? 0]));
+    // An empty previous list (first load, or a request that failed last time) says nothing about what is new.
+    const unknown = before.length ? now : 0;
+    return items.map((it) => ({ ...it, seenAt: seen.get(it.id) ?? unknown }));
+  };
+  return { ...fresh, movies: mark(fresh.movies, previous?.movies), series: mark(fresh.series, previous?.series) };
 }
 
 /** How long a title stays in "Recently added". */
 export const RECENT_DAYS = 30;
 
-/** Date used for "Recently added": the provider's date when given, otherwise when Ondes first saw the title. */
-export const addedDate = (it: { added?: number; seenAt?: number }) => it.added ?? it.seenAt ?? 0;
+/** Movies, "Recently added" date: the provider's date when given, otherwise when Ondes first saw the title. */
+export const movieAddedDate = (it: { added?: number; seenAt?: number }) => it.added ?? it.seenAt ?? 0;
+
+/**
+ * Series, "Recently added" date. Providers only give a modification date, which also moves when an old series gets
+ * an episode or new metadata: only series that Ondes saw appear count as added (0 otherwise).
+ */
+export const seriesAddedDate = (it: { added?: number; seenAt?: number }) =>
+  it.seenAt ? Math.min(it.added ?? it.seenAt, it.seenAt) : 0;

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context';
-import { addedDate, RECENT_DAYS } from '../lib/catalog';
+import { movieAddedDate, RECENT_DAYS, seriesAddedDate } from '../lib/catalog';
 import { downloadsAvailable, localSrc } from '../lib/downloads';
 import { mediaSrc } from '../lib/net';
 import { getPosition, getPositions } from '../lib/store';
@@ -16,16 +16,28 @@ const ALL = '__all';
 const CONT = '__cont';
 const PAGE = 120;
 const RECENT = '__recent';
+const UPDATED = '__updated';
 
-/** Titles added in the last RECENT_DAYS days, newest first. */
-function recentItems<T extends Item>(items: T[]): T[] {
+/** Titles dated within the last RECENT_DAYS days, newest first. */
+function newest<T extends Item>(items: T[], date: (it: T) => number): T[] {
   const since = Date.now() - RECENT_DAYS * 86400_000;
-  return items.filter((m) => addedDate(m) > since).sort((a, b) => addedDate(b) - addedDate(a));
+  return items.filter((m) => date(m) > since).sort((a, b) => date(b) - date(a));
+}
+
+const recentItems = <T extends Item>(items: T[], kind: VodKind) =>
+  newest(items, kind === 'movies' ? movieAddedDate : seriesAddedDate);
+
+/** Series already in the catalog that the provider changed recently (usually new episodes). */
+function updatedItems<T extends Item>(items: T[], kind: VodKind): T[] {
+  if (kind === 'movies') return [];
+  const since = Date.now() - RECENT_DAYS * 86400_000;
+  return newest(items, (it) => (seriesAddedDate(it) > since ? 0 : (it.added ?? 0)));
 }
 
 type Item = Movie | Show;
+type VodKind = 'movies' | 'series';
 
-function useGroups<T extends Item>(items: T[], favs: Set<string>, contIds: Set<string> | null): GroupItem[] {
+function useGroups<T extends Item>(items: T[], kind: VodKind, favs: Set<string>, contIds: Set<string> | null): GroupItem[] {
   return useMemo(() => {
     const counts = new Map<string, number>();
     for (const m of items) counts.set(m.group, (counts.get(m.group) || 0) + 1);
@@ -34,15 +46,17 @@ function useGroups<T extends Item>(items: T[], favs: Set<string>, contIds: Set<s
       const n = items.reduce((k, m) => k + (contIds.has(m.id) ? 1 : 0), 0);
       if (n) out.push({ id: CONT, label: t("Continuer"), count: n, icon: 'play' });
     }
-    const recent = recentItems(items).length;
+    const recent = recentItems(items, kind).length;
     if (recent) out.push({ id: RECENT, label: t('Ajoutés récemment'), count: recent, icon: 'clock' });
+    const updated = updatedItems(items, kind).length;
+    if (updated) out.push({ id: UPDATED, label: t('Mises à jour récemment'), count: updated, icon: 'refresh' });
     out.push(
       { id: FAV, label: t("Favoris"), count: items.reduce((k, m) => k + (favs.has(m.id) ? 1 : 0), 0), icon: 'star' },
       { id: ALL, label: t("Tout"), count: items.length, icon: 'film' },
       ...[...counts].map(([g, n]) => ({ id: g, label: g, count: n })),
     );
     return out;
-  }, [items, favs, contIds]);
+  }, [items, kind, favs, contIds]);
 }
 
 function Browser<T extends Item>({
@@ -52,12 +66,12 @@ function Browser<T extends Item>({
   onOpen,
 }: {
   items: T[];
-  kind: 'movies' | 'series';
+  kind: VodKind;
   contIds: Set<string> | null;
   onOpen: (it: T) => void;
 }) {
   const { favs, organize } = useApp();
-  const groups = useGroups(items, favs, contIds);
+  const groups = useGroups(items, kind, favs, contIds);
   const [group, setGroup] = useState(ALL);
   const [q, setQ] = useState('');
   const [limit, setLimit] = useState(PAGE);
@@ -67,10 +81,11 @@ function Browser<T extends Item>({
     if (s) return items.filter((m) => s(m.name));
     if (group === FAV) return items.filter((m) => favs.has(m.id));
     if (group === CONT && contIds) return items.filter((m) => contIds.has(m.id));
-    if (group === RECENT) return recentItems(items);
+    if (group === RECENT) return recentItems(items, kind);
+    if (group === UPDATED) return updatedItems(items, kind);
     if (group === ALL) return items;
     return items.filter((m) => m.group === group);
-  }, [items, group, q, favs, contIds]);
+  }, [items, kind, group, q, favs, contIds]);
 
   useEffect(() => setLimit(PAGE), [group, q]);
 
