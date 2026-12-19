@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" width="128" height="128" alt="Ondes icon">
+</p>
+
 # Ondes — stream player for macOS (Apple Silicon) and Windows
 
 [![Latest release](https://img.shields.io/github/v/release/RoBuys/ondes?label=release)](https://github.com/RoBuys/ondes/releases/latest)
