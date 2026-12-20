@@ -54,6 +54,11 @@ jobs:
           brew install mpv dylibbundler
           ./scripts/bundle-libmpv-macos.sh
 
+      # Windows: the same engine, as a single prebuilt DLL.
+      - if: matrix.platform == 'windows'
+        shell: bash
+        run: ./scripts/fetch-libmpv-windows.sh
+
       - run: npm run tauri build -- ${{ matrix.args }}
         env:
           # Signs the update packages (createUpdaterArtifacts); the public key is in tauri.conf.json.
