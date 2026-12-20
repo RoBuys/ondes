@@ -6,7 +6,7 @@ GitHub release and the in-app update notice.
 Write each section for users, under these headings (leave out the empty ones): `### New features`, `### Bug fixes`,
 `### Other changes`.
 
-## Unreleased
+## 1.2.3 - 2026-12-20
 
 ### New features
 
@@ -16,6 +16,7 @@ Write each section for users, under these headings (leave out the empty ones): `
 
 - Windows: the interface could not reach the app's native side, which downloads, full screen and automatic updates need. If the app does not offer this version by itself, install it by hand once.
 - The picture could be misplaced after leaving full screen.
+- Switching the audio track of a live channel could take more than 10 seconds.
 
 ## 1.2.2 - 2026-12-19
 
