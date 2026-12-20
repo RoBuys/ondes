@@ -66,6 +66,8 @@ export function MpvPlayer({ spec, mode, onClose }: { spec: PlaySpec; mode: 'inli
   const timeRef = useRef<number | undefined>(undefined);
   const savedAt = useRef(0);
   const durationRef = useRef<number | undefined>(undefined);
+  /** Live: switches the audio track (set by the loading effect below). */
+  const switchAudioRef = useRef<(id: number) => void>(undefined);
   const live = spec.live;
   const big = fullscreen || mode === 'overlay';
 
@@ -146,6 +148,9 @@ export function MpvPlayer({ spec, mode, onClose }: { spec: PlaySpec; mode: 'inli
     if (saved && saved.t > 30 && (!saved.d || saved.t < saved.d - 60)) resumeAt = saved.t;
 
     let loadAt = 0;
+    /** Tracks picked by the user, kept when this address is loaded again (mpv per-file options). */
+    let trackOpts: { index: number; opts: string } | undefined;
+    let switching = false;
     const load = (i: number) => {
       loadAt = performance.now();
       if (disposed) return;
@@ -158,12 +163,36 @@ export function MpvPlayer({ spec, mode, onClose }: { spec: PlaySpec; mode: 'inli
       const start = resumeAt > 0 ? String(Math.floor(resumeAt)) : 'none';
       mpv
         .set('start', start)
-        .then(() => mpv.command('loadfile', urls[i], 'replace'))
+        .then(() =>
+          trackOpts?.index === i
+            ? mpv.command('loadfile', urls[i], 'replace', -1, trackOpts.opts)
+            : mpv.command('loadfile', urls[i], 'replace'),
+        )
         .catch((e) => fail(`chargement : ${e}`));
+    };
+
+    /*
+     * mpv only buffers the selected audio track, and a live stream cannot be read again: a new track would stay
+     * silent until the whole buffer (up to 20 s) has played. Reloading the channel on that track is much faster.
+     */
+    switchAudioRef.current = async (id) => {
+      const [buffered, sid] = await Promise.all([mpv.get('demuxer-cache-duration'), mpv.get('sid')]).catch(() => [null, null]);
+      if (disposed) return;
+      trackOpts = { index, opts: `aid=${id},sid=${sid && /^\d+$/.test(sid) ? sid : 'no'}` };
+      if (!playing || Number(buffered ?? 0) < 2) {
+        mpv.set('aid', id).catch(() => {});
+        return;
+      }
+      diag('mpv audio', `piste ${id}, rechargement (${Number(buffered).toFixed(1)} s en mémoire)`);
+      switching = true;
+      load(index);
     };
 
     const fail = (why: string) => {
       if (disposed || stopping) return;
+      // The channel was playing before the audio switch: retry it like any dropped stream.
+      if (switching) playing = true;
+      switching = false;
       diag('mpv échec', why);
       window.clearTimeout(stableTimer);
       if (playing && !live && timeRef.current != null) resumeAt = timeRef.current;
@@ -187,6 +216,7 @@ export function MpvPlayer({ spec, mode, onClose }: { spec: PlaySpec; mode: 'inli
           if (e.event === 'playback-restart') {
             if (!playing) diag('mpv lecture démarrée', `${Math.round(performance.now() - loadAt)} ms`);
             playing = true;
+            switching = false;
             mpv.set('start', 'none').catch(() => {});
             window.clearTimeout(stableTimer);
             stableTimer = window.setTimeout(() => (reconnects = 0), 30000);
@@ -462,7 +492,8 @@ export function MpvPlayer({ spec, mode, onClose }: { spec: PlaySpec; mode: 'inli
                       key={t.id}
                       className={cx(t.selected && 'on')}
                       onClick={() => {
-                        mpv.set('aid', t.id ?? 'auto').catch(() => {});
+                        if (live && t.id != null) switchAudioRef.current?.(t.id);
+                        else mpv.set('aid', t.id ?? 'auto').catch(() => {});
                         setMenu(null);
                       }}
                     >
