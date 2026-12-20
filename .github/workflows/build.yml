@@ -32,6 +32,11 @@ jobs:
           node-version: 22
           cache: npm
 
+      # Stop early when the released version has no "What's new" in CHANGELOG.md.
+      - if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}"
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.rust_targets }}
@@ -81,6 +86,12 @@ jobs:
 
       - run: find artifacts -type f
 
+      - name: Write the release notes
+        run: |
+          set -euo pipefail
+          node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" > whats-new.md
+          { echo "## What's new"; echo; cat whats-new.md; echo; cat .github/release-notes.md; } > release-body.md
+
       # Update manifest read by the app (plugins.updater.endpoints in tauri.conf.json).
       - name: Write latest.json
         env:
@@ -98,7 +109,7 @@ jobs:
           jq -n \
             --arg v "$VERSION" \
             --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            --arg notes "See https://github.com/$REPO/releases/tag/$TAG" \
+            --rawfile notes whats-new.md \
             --arg mac_url "$BASE/$MAC_NAME" \
             --arg mac_sig "$(cat "$MAC_TGZ.sig")" \
             --arg win_url "$BASE/$(basename "$WIN_EXE")" \
@@ -111,7 +122,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           name: Ondes ${{ github.ref_name }}
-          body_path: .github/release-notes.md
+          body_path: release-body.md
           files: |
             artifacts/**/*.exe
             artifacts/**/*.msi

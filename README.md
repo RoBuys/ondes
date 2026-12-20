@@ -55,8 +55,10 @@ See `.github/release-notes.md` for the Windows SmartScreen and macOS Gatekeeper 
 ## Build and release
 
 GitHub Actions (`.github/workflows/build.yml`) builds Windows and macOS on every push to `main`.
-To release a version: update the version in `package.json`, `src-tauri/tauri.conf.json` and
-`src-tauri/Cargo.toml`, then push a `vX.Y.Z` tag: the release is created automatically with the installers.
+To release a version: describe it in `CHANGELOG.md` (new features, bug fixes), update the version in `package.json`,
+`src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`, then push a `vX.Y.Z` tag: the release is created automatically
+with the installers. The changelog section becomes the *What's new* of the release and of the in-app update notice;
+the build fails when it is missing.
 
 **Automatic updates**: the app checks `latest.json` in the latest release (Tauri updater plugin, *Settings →
 Updates*). CI signs the update packages with the `TAURI_SIGNING_PRIVATE_KEY` secret (and
@@ -102,7 +104,7 @@ src/lib/        m3u.ts, xtream.ts, xmltv.ts (parsers), catalog.ts, store.ts (loc
                 mpv.ts, lists.ts, content.ts (per-source customization), downloads.ts, diag.ts
 src/components/ Live, Guide, Vod (movies/series), Favorites, Player (web), MpvPlayer, Organize, Settings, ui
 src-tauri/      Tauri 2 Rust shell: downloads, relay (proxy.rs), mpv (mpv.rs, mac_render.rs), icons
-scripts/        bundle-libmpv-macos.sh
+scripts/        bundle-libmpv-macos.sh, release-notes.mjs (changelog section of a version)
 ```
 
 ## Known limitations

@@ -1945,3 +1945,32 @@ html.mpv-full .player.mpv.big {
   flex: 1;
   min-width: 0;
 }
+.update-notes {
+  margin-top: 6px;
+  font-size: 13px;
+}
+.update-notes summary {
+  width: fit-content;
+  color: var(--accent);
+  cursor: pointer;
+}
+.update-notes-body {
+  max-height: 240px;
+  margin-top: 6px;
+  overflow-y: auto;
+}
+.update-notes h4 {
+  margin: 10px 0 4px;
+  font-size: 13px;
+}
+.update-notes p {
+  margin: 0 0 4px;
+  color: var(--muted);
+}
+.update-notes-item {
+  padding-left: 14px;
+  text-indent: -10px;
+}
+.update-notes-item::before {
+  content: '• ';
+}

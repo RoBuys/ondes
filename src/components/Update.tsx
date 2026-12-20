@@ -4,6 +4,35 @@ import { checkForUpdate, dismissUpdate, installUpdate, isDismissed, updaterAvail
 import { cx } from '../lib/util';
 import { Icon } from './ui';
 
+/** "What's new" of an update: its CHANGELOG.md section (headings and bullets), shown as plain text. */
+export function UpdateNotes({ notes }: { notes?: string }) {
+  // Releases up to 1.2.2 only carried a link to the release page.
+  if (!notes || notes.startsWith('See https://')) return null;
+  const headings: Record<string, string> = {
+    'New features': t('Nouvelles fonctions'),
+    'Bug fixes': t('Bugs corrigés'),
+    'Other changes': t('Autres changements'),
+  };
+  const lines = notes.split('\n').map((l) => l.trim()).filter(Boolean);
+  return (
+    <details className="update-notes">
+      <summary>{t('Nouveautés')}</summary>
+      <div className="update-notes-body">
+        {lines.map((l, i) => {
+          const heading = /^#+\s+(.*)/.exec(l)?.[1];
+          if (heading) return <h4 key={i}>{headings[heading] ?? heading}</h4>;
+          const item = /^[-*]\s+(.*)/.exec(l)?.[1];
+          return (
+            <p key={i} className={cx(item && 'update-notes-item')}>
+              {item ?? l}
+            </p>
+          );
+        })}
+      </div>
+    </details>
+  );
+}
+
 /** Notice shown when a new version is available, or while it downloads. */
 export function UpdateBanner() {
   const u = useUpdate();
@@ -26,6 +55,7 @@ export function UpdateBanner() {
       <div className="update-text">
         <div className="setting-title">{t('Ondes {version} est disponible', { version: u.version })}</div>
         <div className="muted small">{t('Vous utilisez la version {version}.', { version: __APP_VERSION__ })}</div>
+        <UpdateNotes notes={u.notes} />
       </div>
       <button className="btn sm" onClick={() => void installUpdate()}>
         {t('Installer et redémarrer')}
@@ -74,6 +104,7 @@ export function UpdateSettings() {
           <div>
             <div className="setting-title">{t('Version {version}', { version: __APP_VERSION__ })}</div>
             <div className="muted small">{status}</div>
+            {u.status === 'available' && <UpdateNotes notes={u.notes} />}
           </div>
           {u.status === 'available' ? (
             <button className="btn" onClick={() => void installUpdate()}>
