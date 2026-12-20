@@ -86,8 +86,13 @@ export function MpvPlayer({ spec, mode, onClose }: { spec: PlaySpec; mode: 'inli
     mpv.margins({ left: x0, top: y0, width: x1 - x0, height: y1 - y0, vw: W, vh: H }).catch(() => {});
   }, []);
 
+  /* See-through page. In a layout effect: when one player replaces another, the old one cleans up before the new one starts. */
   useLayoutEffect(() => {
     document.documentElement.classList.add('mpv-on');
+    return () => document.documentElement.classList.remove('mpv-on');
+  }, []);
+
+  useLayoutEffect(() => {
     let raf = 0;
     const schedule = () => {
       cancelAnimationFrame(raf);
@@ -110,7 +115,6 @@ export function MpvPlayer({ spec, mode, onClose }: { spec: PlaySpec; mode: 'inli
   useEffect(
     () => () => {
       mpv.command('stop').catch(() => {});
-      document.documentElement.classList.remove('mpv-on');
       getCurrentWindow().setFullscreen(false).catch(() => {});
     },
     [],

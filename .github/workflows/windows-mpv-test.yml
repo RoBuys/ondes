@@ -58,7 +58,8 @@ jobs:
           $r = '"rect":{"left":300,"top":100,"width":640,"height":360}'
           $u = 'http://127.0.0.1:8791'
           if ($env:KIND -eq 'debug') {
-            $items = @(@('h264 resize + full screen','web.ts',$r),@('HEVC 10 bit','hevc.ts',$r),@('HEVC 8 bit','hevc8.ts',$r),@('1080i','interlaced.ts',$r),@('HEVC 10 bit details','hevc.ts','"mpv":true'),@('HEVC 8 bit details','hevc8.ts','"mpv":true'))
+            $sh = ',"shot":"' + ("$PWD\out\shotN.jpg" -replace '\\','/') + '"'
+            $items = @(@('zap h264 full screen','web.ts',($r + $sh.Replace('N','1'))),@('zap 1080i','interlaced.ts',($r + $sh.Replace('N','2'))),@('new player HEVC 10','hevc.ts',($r + $sh.Replace('N','3'))),@('new player HEVC 8','hevc8.ts',($r + $sh.Replace('N','4'))),@('details HEVC','hevc.ts','"mpv":true'))
             $env:ONDES_SELFTEST = '[' + (($items | ForEach-Object { '{"title":"' + $_[0] + '","url":"' + $u + '/' + $_[1] + '","live":true,"seconds":' + $(if ($_[1] -eq 'web.ts') { 16 } else { 8 }) + ',' + $_[2] + '}' }) -join ',') + ']'
           }
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -99,18 +100,3 @@ jobs:
       - if: matrix.kind == 'release'
         uses: actions/upload-artifact@v4
         with: { name: Ondes-windows-mpv-test, path: 'src-tauri/target/release/bundle/nsis/*-setup.exe' }
-  # The published app: do its calls to the Rust side work?
-  published:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - shell: pwsh
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          gh release download v1.2.2 -R RoBuys/ondes -p '*-setup.exe'
-          Start-Process (Get-ChildItem *-setup.exe).FullName -ArgumentList '/S' -Wait
-          $app = Start-Process "$env:LOCALAPPDATA\Ondes\ondes.exe" -PassThru
-          Start-Sleep 20
-          "RESULT running=$(-not $app.HasExited) log written by the interface=$(Test-Path "$env:LOCALAPPDATA\com.robertbuys.ondes\logs\ondes.log")"
-          Stop-Process $app

@@ -44,6 +44,23 @@ export function mpvInit() {
   return ready;
 }
 
+type Margins = { left: number; top: number; width: number; height: number; vw: number; vh: number };
+let nextMargins: Margins | null = null;
+let placing: Promise<void> | null = null;
+
+/** One placement at a time, the latest one last: parallel calls could finish in the wrong order (leaving full screen). */
+async function applyMargins() {
+  try {
+    while (nextMargins) {
+      const m = nextMargins;
+      nextMargins = null;
+      await invoke<void>('mpv_margins', m);
+    }
+  } finally {
+    placing = null;
+  }
+}
+
 export const mpv = {
   command: (...args: (string | number)[]) => invoke<void>('mpv_command', { args: args.map(String) }),
   set: (name: string, value: string | number | boolean) =>
@@ -51,8 +68,10 @@ export const mpv = {
   get: (name: string) => invoke<string | null>('mpv_get', { name }),
   tracks: () => invoke<MpvTrack[]>('mpv_tracks'),
   /** Places the picture under an element: its rectangle (CSS px) and the viewport size. */
-  margins: (m: { left: number; top: number; width: number; height: number; vw: number; vh: number }) =>
-    invoke<void>('mpv_margins', m),
+  margins: (m: Margins) => {
+    nextMargins = m;
+    return (placing ??= applyMargins());
+  },
   debugViews: () => invoke<string[]>('mpv_debug_views'),
   onProp: (fn: (name: string, value: unknown) => void) => subscribe(propSubs, fn),
   onEvent: (fn: (e: MpvEvent) => void) => subscribe(eventSubs, fn),
