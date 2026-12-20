@@ -15,6 +15,7 @@ jobs:
           M="-map 0:v -map 1:a -map 2:a -metadata:s:a:0 language=fre -metadata:s:a:1 language=eng"
           ffmpeg -v error -f lavfi -i testsrc2=s=1920x1080:r=50:d=40 $A $M -vf tinterlace=interleave_top,fieldorder=tff -c:v libx264 -preset veryfast -flags +ildct+ilme -b:v 8M -c:a ac3 -f mpegts interlaced.ts
           ffmpeg -v error -f lavfi -i testsrc2=s=1920x1080:r=25:d=40 $A $M -c:v libx265 -preset ultrafast -pix_fmt yuv420p10le -x265-params log-level=error -c:a eac3 -f mpegts hevc.ts
+          ffmpeg -v error -f lavfi -i testsrc2=s=1280x720:r=25:d=40 -f lavfi -i sine=440:r=48000:d=40 -c:v libx264 -preset veryfast -pix_fmt yuv420p -g 25 -c:a aac -f mpegts web.ts
       - uses: actions/upload-artifact@v4
         with: { name: streams, path: '*.ts' }
   app:
@@ -56,7 +57,7 @@ jobs:
           $r = '"rect":{"left":300,"top":100,"width":640,"height":360}'
           $u = 'http://127.0.0.1:8791'
           if ($env:KIND -eq 'debug') {
-            $env:ONDES_SELFTEST = "[{""title"":""1080i AC-3"",""url"":""$u/interlaced.ts"",""live"":true,""seconds"":12,$r},{""title"":""HEVC 10 bit E-AC-3"",""url"":""$u/hevc.ts"",""live"":true,""seconds"":12,$r},{""title"":""details"",""url"":""$u/interlaced.ts"",""live"":false,""seconds"":12,""mpv"":true}]"
+            $env:ONDES_SELFTEST = "[{""title"":""1080i AC-3"",""url"":""$u/interlaced.ts"",""live"":true,""seconds"":12,$r},{""title"":""HEVC 10 bit E-AC-3"",""url"":""$u/hevc.ts"",""live"":true,""seconds"":12,$r},{""title"":""web player"",""url"":""$u/web.ts"",""live"":false,""seconds"":10,""forceEngine"":""ts""},{""title"":""details"",""url"":""$u/interlaced.ts"",""live"":false,""seconds"":12,""mpv"":true}]"
           }
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           Add-Type 'using System;using System.Text;using System.Runtime.InteropServices;public class W{
@@ -76,7 +77,7 @@ jobs:
           }
           $app = Start-Process "$dir\ondes.exe" -PassThru
           $sw = [Diagnostics.Stopwatch]::StartNew()
-          $end = if ($env:KIND -eq 'debug') { 42 } else { 12 }
+          $end = if ($env:KIND -eq 'debug') { 56 } else { 12 }
           $n = 0; $resized = $false
           while ($sw.Elapsed.TotalSeconds -lt $end -and -not $app.HasExited) {
             Start-Sleep 3; $n++
@@ -95,3 +96,26 @@ jobs:
       - if: matrix.kind == 'release'
         uses: actions/upload-artifact@v4
         with: { name: Ondes-windows-mpv-test, path: 'src-tauri/target/release/bundle/nsis/*-setup.exe' }
+  # The published app: do its calls to the Rust side work?
+  published:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release download v1.2.2 -R RoBuys/ondes -p '*-setup.exe'
+          Start-Process (Get-ChildItem *-setup.exe).FullName -ArgumentList '/S' -Wait
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+          $app = Start-Process "$env:LOCALAPPDATA\Ondes\ondes.exe" -PassThru
+          @'
+          let t; for (let i = 0; i < 60 && !t; i++) { try { t = (await (await fetch('http://127.0.0.1:9222/json')).json()).find(x => x.type === 'page'); } catch {} if (!t) await new Promise(r => setTimeout(r, 500)); }
+          if (!t) { console.log('no debugging port'); process.exit(0); }
+          const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+          const p = new Promise(r => ws.onmessage = m => r(m.data));
+          ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { awaitPromise: true, returnByValue: true, expression: `Promise.all(['downloads_dir','plugin:updater|check'].map(c => window.__TAURI_INTERNALS__.invoke(c, {}).then(v => c + ' OK ' + JSON.stringify(v), e => c + ' FAILED ' + e))).then(r => r.join(' ; '))` } }));
+          console.log('RESULT', t.url, await p); process.exit(0);
+          '@ | Set-Content probe.mjs
+          node probe.mjs
+          Stop-Process $app
