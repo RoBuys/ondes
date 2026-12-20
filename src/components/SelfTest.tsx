@@ -53,20 +53,6 @@ export function SelfTest({ items }: { items: SelfTestItem[] }) {
     };
   }, []);
 
-  /* TEMP zapping test */
-  useEffect(() => {
-    const it = items[i];
-    if (!it?.rect) return;
-    const t = window.setTimeout(async () => {
-      const o: Record<string, unknown> = { html: document.documentElement.className };
-      for (const n of ['current-vo', 'vo-configured', 'vid', 'time-pos', 'frame-drop-count', 'estimated-frame-number', 'video-out-params/w', 'hwdec-current', 'pause', 'core-idle', 'idle-active', 'video-codec']) o[n] = await mpv.get(n).catch(() => null);
-      diag('ZAP', it.title, o);
-      await mpv.set('background-color', '#305080').catch(() => {});
-      if (it.shot) await mpv.command('screenshot-to-file', it.shot, 'window').catch((e) => diag('ZAP shot', String(e)));
-    }, 4000);
-    return () => window.clearTimeout(t);
-  }, [i, items]);
-
   /* Download self-test: starts a real download and logs its progress events until it ends. */
   useEffect(() => {
     const it = items[i];
@@ -173,7 +159,7 @@ export function SelfTest({ items }: { items: SelfTestItem[] }) {
         <div style={{ padding: 20, color: '#fff', background: 'rgba(200,0,0,.5)', width: 260 }}>Calque web (doit apparaître au-dessus de la vidéo)</div>
       ) : spec && it.rect ? (
         <div className="selftest-rect" style={{ position: 'absolute', ...it.rect }}>
-          <Player key={it.title.startsWith('zap') ? 'inline' : spec.key} spec={spec} mode="inline" />
+          <Player key={spec.key} spec={spec} mode="inline" />
         </div>
       ) : spec ? (
         <Player key={spec.key} spec={spec} mode="inline" />

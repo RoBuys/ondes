@@ -28,10 +28,10 @@ Desktop app (Tauri 2 + React) to watch your stream sources. The interface is ava
 - **Movies & series**: Xtream catalogs (detail pages, seasons, episodes) or M3U VOD, resume
   playback, automatic next episode, a *Recently added* category (provider dates for Xtream movies, otherwise titles
   that appeared since the previous refresh) and *Recently updated* for series. The playlist reloads every 3 hours.
-- **Playback (macOS)**: bundled **mpv** engine — deinterlaced broadcast TV (1080i), AC-3, HEVC, audio and subtitle
+- **Playback**: bundled **mpv** engine — deinterlaced broadcast TV (1080i), AC-3, HEVC, audio and subtitle
   tracks (DVB included), full screen. *Settings → Playback engine* switches back to
   the web player.
-- **Playback (Windows, and fallback)**: HLS (hls.js), MPEG-TS (mpegts.js) and native MP4, switching automatically from
+- **Web player (fallback)**: HLS (hls.js), MPEG-TS (mpegts.js) and native MP4, switching automatically from
   one format to another on failure.
 - **Smart reconnection**: when a stream drops or freezes, it is reloaded automatically (up to 8 attempts, increasing
   delay, immediate retry when the network comes back); movies resume at the same position.
@@ -73,22 +73,27 @@ npm run dev      # http://localhost:1420
 ```
 
 In a regular browser, stream servers block requests (CORS): the Vite dev server provides a `/__proxy` endpoint that
-is used automatically. In the Windows app, WebView2 runs with `--disable-web-security`
-(see `src-tauri/tauri.windows.conf.json`), so no proxy is needed.
+is used automatically.
 
-To run the Tauri app on the Mac: install Rust, then `npm run tauri dev`. On macOS, WKWebView enforces CORS: the Rust
-side starts a local relay (`src-tauri/src/proxy.rs`, 127.0.0.1 + token) that streams and images go through.
-On Windows, WebView2 runs without CORS and does not need it.
+To run the Tauri app on the Mac: install Rust, then `npm run tauri dev`. The web views (WKWebView, WebView2) enforce
+CORS: the Rust side starts a local relay (`src-tauri/src/proxy.rs`, 127.0.0.1 + token) that the web player's streams and
+images go through. Do not use WebView2's `--disable-web-security` instead: it drops the `Origin` header that Tauri
+requires, and every call to the Rust side fails.
 
-## mpv engine (macOS)
+## mpv engine
 
-- `src-tauri/src/mpv.rs` loads libmpv at runtime; `src-tauri/src/mac_render.rs` draws the picture into an OpenGL view
-  placed below the web view (mpv render API), on a dedicated render thread so the main thread stays free. The UI
-  positions the picture under the player with `video-margin-ratio-*`.
+- `src-tauri/src/mpv.rs` loads libmpv at runtime. The picture is drawn below the transparent web view, and the UI
+  positions it under the player with `video-margin-ratio-*`.
+- macOS: `src-tauri/src/mac_render.rs` draws into an OpenGL view (mpv render API), on a dedicated render thread so the
+  main thread stays free.
+- Windows: mpv creates its own child window in the app's window (`wid`), below WebView2.
+- `scripts/fetch-libmpv-windows.sh` (run by CI) downloads a pinned LGPL build of libmpv, checks its SHA-256 and puts
+  the DLL into `src-tauri/lib/windows` (not versioned), bundled into the `lib` folder next to `ondes.exe`.
 - `scripts/bundle-libmpv-macos.sh` copies Homebrew's libmpv and its dependencies into `src-tauri/lib/macos`
   (not versioned), bundled into `Ondes.app/Contents/Resources/lib`. Requirements: `brew install mpv dylibbundler`.
 - `src-tauri/Entitlements.plist` allows loading these libraries and LuaJIT's JIT (hardened runtime).
-- Diagnostics: log at `~/Library/Logs/com.robertbuys.ondes/ondes.log`; development builds have a self-test driven by
+- Diagnostics: log at `~/Library/Logs/com.robertbuys.ondes/ondes.log` (macOS) or
+  `%LOCALAPPDATA%\com.robertbuys.ondes\logs\ondes.log` (Windows); development builds have a self-test driven by
   the `ONDES_SELFTEST` variable (JSON list of streams to play).
 
 ## Translations
@@ -104,14 +109,13 @@ src/lib/        m3u.ts, xtream.ts, xmltv.ts (parsers), catalog.ts, store.ts (loc
                 mpv.ts, lists.ts, content.ts (per-source customization), downloads.ts, diag.ts
 src/components/ Live, Guide, Vod (movies/series), Favorites, Player (web), MpvPlayer, Organize, Settings, ui
 src-tauri/      Tauri 2 Rust shell: downloads, relay (proxy.rs), mpv (mpv.rs, mac_render.rs), icons
-scripts/        bundle-libmpv-macos.sh, release-notes.mjs (changelog section of a version)
+scripts/        bundle-libmpv-macos.sh, fetch-libmpv-windows.sh, release-notes.mjs (changelog section of a version)
 ```
 
 ## Known limitations
 
-- Windows still uses the web player: codecs depend on WebView2 (H.264/AAC everywhere, HEVC only with the Windows
-  hardware extension, some AC-3/MKV or interlaced streams may not play). The *Copy address*
-  button lets you open them in VLC.
+- The web player (fallback) depends on the web view's codecs: some HEVC, AC-3, MKV or interlaced streams may not play.
+  The *Copy address* button lets you open them in VLC.
 - No catch-up (replay) or recording yet.
 
 ## License
@@ -124,3 +128,6 @@ by `scripts/bundle-libmpv-macos.sh`. The macOS binaries are therefore distribute
 sources of these components are available from their projects ([mpv](https://github.com/mpv-player/mpv),
 [FFmpeg](https://ffmpeg.org), [x264](https://code.videolan.org/videolan/x264),
 [x265](https://bitbucket.org/multicoreware/x265_git)) and from [Homebrew](https://github.com/Homebrew/homebrew-core).
+
+The Windows app bundles an LGPL build of libmpv (**mpv** and **FFmpeg** without their GPL parts), made by
+[zhongfly/mpv-winbuild](https://github.com/zhongfly/mpv-winbuild) and loaded as a separate DLL that you can replace.

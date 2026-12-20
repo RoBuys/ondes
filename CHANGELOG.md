@@ -6,6 +6,17 @@ GitHub release and the in-app update notice.
 Write each section for users, under these headings (leave out the empty ones): `### New features`, `### Bug fixes`,
 `### Other changes`.
 
+## Unreleased
+
+### New features
+
+- Windows: the mpv playback engine, as on macOS. Interlaced broadcast TV (1080i), AC-3 and HEVC streams play, with audio and subtitle track selection.
+
+### Bug fixes
+
+- Windows: the interface could not reach the app's native side, which downloads, full screen and automatic updates need. If the app does not offer this version by itself, install it by hand once.
+- The picture could be misplaced after leaving full screen.
+
 ## 1.2.2 - 2026-12-19
 
 ### Other changes
