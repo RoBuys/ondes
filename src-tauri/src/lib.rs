@@ -497,7 +497,7 @@ fn selftest_spec() -> Option<String> {
     }
 }
 
-/// Local relay (macOS): port and token, or nothing on Windows where WebView2 does not enforce CORS.
+/// Local relay: port and token, or nothing if it could not start.
 struct ProxyState(Option<proxy::ProxyInfo>);
 
 #[tauri::command]
@@ -513,19 +513,15 @@ pub fn run() {
         .manage(Downloads::default())
         .manage(mpv::MpvState::default())
         .setup(|app| {
-            let info = if cfg!(target_os = "windows") {
-                None
-            } else {
-                let log = app.path().app_log_dir().ok().map(|d| {
-                    let _ = std::fs::create_dir_all(&d);
-                    d.join("ondes.log")
-                });
-                match proxy::start(log) {
-                    Ok(i) => Some(i),
-                    Err(e) => {
-                        eprintln!("relais Ondes indisponible : {e}");
-                        None
-                    }
+            let log = app.path().app_log_dir().ok().map(|d| {
+                let _ = std::fs::create_dir_all(&d);
+                d.join("ondes.log")
+            });
+            let info = match proxy::start(log) {
+                Ok(i) => Some(i),
+                Err(e) => {
+                    eprintln!("relais Ondes indisponible : {e}");
+                    None
                 }
             };
             app.manage(ProxyState(info));

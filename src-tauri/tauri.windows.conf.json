@@ -10,9 +10,14 @@
         "minHeight": 620,
         "center": true,
         "backgroundColor": "#0d0f14",
-        "additionalBrowserArgs": "--disable-web-security --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required",
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,LocalNetworkAccessChecks --autoplay-policy=no-user-gesture-required",
         "transparent": true
       }
     ]
+  },
+  "bundle": {
+    "resources": {
+      "lib/windows/*.dll": "lib/"
+    }
   }
 }

@@ -4,12 +4,12 @@ export const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in
 
 /**
  * In development, in a regular browser, stream servers do not send CORS headers:
- * we go through Vite's proxy. In the app, WebView2 runs without CORS restrictions.
+ * we go through Vite's proxy. The app has its own relay (below).
  */
 const useProxy = import.meta.env.DEV && !isTauri;
 
 /**
- * On macOS, WKWebView enforces CORS and blocks http content: the app goes through a local relay
+ * The web view enforces CORS (and blocks http content on macOS): the app goes through a local relay
  * started by the Rust side (127.0.0.1, protected by a token). Prefix of relayed URLs, or null.
  */
 let nativeProxy: string | null = null;
@@ -36,7 +36,7 @@ export const proxied = (u: string) => {
   return u;
 };
 
-/** URL for <video src> and <img src>: relayed only where needed (macOS). */
+/** URL for <video src> and <img src>: relayed in the app. */
 export const mediaSrc = (u: string) => (nativeProxy && isHttp(u) ? nativeProxy + encodeURIComponent(u) : u);
 
 export async function fetchBytes(url: string, signal?: AbortSignal): Promise<Uint8Array> {

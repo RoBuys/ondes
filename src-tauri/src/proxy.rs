@@ -1,6 +1,6 @@
-//! Local HTTP relay (127.0.0.1) used on macOS.
+//! Local HTTP relay (127.0.0.1).
 //!
-//! WKWebView enforces CORS and blocks http content from the app: stream servers, which do not send
+//! The web views enforce CORS (and WKWebView blocks http content from the app): stream servers, which do not send
 //! CORS headers, would be unreachable. The UI therefore goes through this relay, which fetches
 //! the resource on the Rust side. HLS manifests are rewritten so that their segments also go through it.
 //! A random token prevents other web pages on the machine from using it.

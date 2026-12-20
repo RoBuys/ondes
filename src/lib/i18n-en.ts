@@ -313,6 +313,7 @@ export const EN: Record<string, string> = {
   'Ondes {version} est disponible': 'Ondes {version} is available',
   'Vous utilisez la version {version}.': 'You are using version {version}.',
   'Installer et redémarrer': 'Install and restart',
+  'Nom (facultatif)': 'Name (optional)',
   Nouveautés: 'What’s new',
   'Nouvelles fonctions': 'New features',
   'Bugs corrigés': 'Bug fixes',

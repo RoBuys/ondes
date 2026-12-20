@@ -118,7 +118,7 @@ export function AddSourceForm({ onDone, onCancel }: { onDone?: () => void; onCan
 
       <div className="field-row">
         <label className="field">
-          <span>Nom (facultatif)</span>
+          <span>{t("Nom (facultatif)")}</span>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("Ma liste")} />
         </label>
         <label className="field">
