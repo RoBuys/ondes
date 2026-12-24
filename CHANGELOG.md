@@ -6,6 +6,13 @@ GitHub release and the in-app update notice.
 Write each section for users, under these headings (leave out the empty ones): `### New features`, `### Bug fixes`,
 `### Other changes`.
 
+## 1.2.4 - 2026-12-24
+
+### Bug fixes
+
+- Live: the video moved up behind the top bar when scrolling the panel on the right. It now stays in place, only the programme details scroll.
+- Live: in a small window, the buttons under the video no longer overflow the panel.
+
 ## 1.2.3 - 2026-12-20
 
 ### New features
