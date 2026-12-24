@@ -577,10 +577,11 @@ p {
   background: var(--line);
 }
 
+/* Only the details scroll: mpv draws the picture below the see-through page, so it would show behind the top bar. */
 .stage {
   min-width: 0;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -591,13 +592,18 @@ p {
   background: #000;
 }
 .stage-info {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   padding: 18px 22px 24px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-content: start;
 }
 .stage-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
 }
@@ -610,7 +616,7 @@ p {
   padding: 4px;
 }
 .stage-titles {
-  flex: 1;
+  flex: 1 1 140px;
   min-width: 0;
 }
 .now-card {
