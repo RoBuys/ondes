@@ -6,7 +6,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/RoBuys/ondes?label=release)](https://github.com/RoBuys/ondes/releases/latest)
 [![Build](https://github.com/RoBuys/ondes/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/RoBuys/ondes/actions/workflows/build.yml)
-[![Downloads](https://img.shields.io/github/downloads/RoBuys/ondes/total)](https://github.com/RoBuys/ondes/releases)
+[![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FRoBuys%2Fondes%2Fbadges%2Fdownloads.json)](https://github.com/RoBuys/ondes/releases)
 [![Last commit](https://img.shields.io/github/last-commit/RoBuys/ondes)](https://github.com/RoBuys/ondes/commits/main)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -109,7 +109,8 @@ src/lib/        m3u.ts, xtream.ts, xmltv.ts (parsers), catalog.ts, store.ts (loc
                 mpv.ts, lists.ts, content.ts (per-source customization), downloads.ts, diag.ts
 src/components/ Live, Guide, Vod (movies/series), Favorites, Player (web), MpvPlayer, Organize, Settings, ui
 src-tauri/      Tauri 2 Rust shell: downloads, relay (proxy.rs), mpv (mpv.rs, mac_render.rs), icons
-scripts/        bundle-libmpv-macos.sh, fetch-libmpv-windows.sh, release-notes.mjs (changelog section of a version)
+scripts/        bundle-libmpv-macos.sh, fetch-libmpv-windows.sh, release-notes.mjs (changelog section of a version),
+                downloads-badge.sh (README download count, without update checks)
 ```
 
 ## Known limitations

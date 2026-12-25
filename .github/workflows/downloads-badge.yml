@@ -1,0 +1,43 @@
+name: Downloads badge
+
+# Updates downloads.json on the `badges` branch, read by the README's download badge through shields.io.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: downloads-badge
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Count the downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ./scripts/downloads-badge.sh "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/downloads.json"
+          cat "$RUNNER_TEMP/downloads.json"
+
+      - name: Publish the badge
+        run: |
+          set -euo pipefail
+          if git fetch --depth 1 origin badges; then
+            git checkout -B badges FETCH_HEAD
+          else
+            git checkout --orphan badges
+            git rm -rfq .
+          fi
+          cp "$RUNNER_TEMP/downloads.json" downloads.json
+          git add downloads.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update the download count'
+          git push origin badges
